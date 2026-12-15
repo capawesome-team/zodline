@@ -134,5 +134,5 @@ schema key `androidMax` happens later, during [options resolution](/docs/guides/
 ## From raw flags to typed options
 
 What the parser produces is only the first step. The values then go through alias resolution, kebab-case
-mapping, array normalization and finally `schema.parse()` — which is where strings become numbers, dates or
-enums. See [Options](/docs/guides/options).
+mapping, array normalization, the check that every coerced option has a value and finally `schema.parse()` —
+which is where strings become numbers, dates or enums. See [Options](/docs/guides/options).

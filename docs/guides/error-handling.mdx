@@ -16,6 +16,7 @@ apart is what lets you print something useful.
 | No command given, and no `defaultCommand`      | `ZodlineError`                                |
 | Unknown command                                | `ZodlineError`                                |
 | Unknown option                                 | `ZodlineError`                                |
+| Coerced option without a value                 | `ZodlineError`                                |
 | Positional arg without an `args` schema        | `ZodlineError`                                |
 | Option failed schema validation                | `ZodError` (from Zod)                         |
 | Positional args failed schema validation       | `Error`, message prefixed `Argument validation failed:` |

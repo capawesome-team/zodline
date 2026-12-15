@@ -372,6 +372,26 @@ function normalizeArrayFields(options: Record<string, any>, schema: z.ZodObject<
 }
 
 /**
+ * Validates that every option typed with `z.coerce` was given a value.
+ * A flag without a value is parsed as `true`, which coercion would turn into a wrong value such as `1` or `"true"`.
+ * `z.coerce.boolean()` takes `true` as a real value, so it is left out.
+ *
+ * @param options - Options after array normalization, keyed by schema key
+ * @param schema - Zod schema object defining the expected field types
+ * @throws ZodlineError for the first option without a value
+ */
+function validateCoercedOptionValues(options: Record<string, any>, { schema }: { schema: z.ZodObject<any> }): void {
+  for (const [key, zodType] of Object.entries(schema.shape)) {
+    const optionType = unwrapZodType(zodType);
+    const valueType = isZodArrayType(optionType) ? optionType._def.element : optionType;
+    const values = [options[key]].flat();
+    if (values.includes(true) && isZodCoercedType(valueType) && !isZodBooleanType(valueType)) {
+      throw createMissingOptionValueError(key);
+    }
+  }
+}
+
+/**
  * Unwraps the optional and default wrappers of a Zod type.
  *
  * @param zodType - The Zod type to unwrap
@@ -423,6 +443,16 @@ function isZodBooleanType(zodType: any): boolean {
 }
 
 /**
+ * Checks if a Zod type was built with `z.coerce`, handling optional and default wrappers.
+ *
+ * @param zodType - The Zod type to check
+ * @returns True if the type coerces its input
+ */
+function isZodCoercedType(zodType: any): boolean {
+  return unwrapZodType(zodType)._def?.coerce === true;
+}
+
+/**
  * Collects the names under which the boolean flags of a command are typed: the schema key, its kebab-case form and its aliases.
  * `help` and `version` are boolean flags of every command.
  *
@@ -458,9 +488,27 @@ function resolveBooleanFlags(optionsDef?: OptionsDefinition<any>): Set<string> {
  * @returns ZodlineError with formatted error message
  */
 function createUnknownOptionError(optionName: string): ZodlineError {
-  const flagPrefix = optionName.length === 1 ? '-' : '--';
-  const displayName = optionName.length === 1 ? optionName : camelToKebab(optionName);
-  return new ZodlineError(`Unknown option: \x1b[36m${flagPrefix}${displayName}\x1b[0m`);
+  return new ZodlineError(`Unknown option: \x1b[36m${resolveOptionFlag(optionName)}\x1b[0m`);
+}
+
+/**
+ * Creates an error for an option that was given without the value it needs.
+ *
+ * @param optionName - The schema key of the option
+ * @returns ZodlineError with formatted error message
+ */
+function createMissingOptionValueError(optionName: string): ZodlineError {
+  return new ZodlineError(`Option \x1b[36m${resolveOptionFlag(optionName)}\x1b[0m needs a value.`);
+}
+
+/**
+ * Resolves the flag of an option as it is typed on the command line: a single letter as a short flag, anything else in kebab-case as a long flag.
+ *
+ * @param optionName - The option name without its dashes
+ * @returns The flag with its dashes
+ */
+function resolveOptionFlag(optionName: string): string {
+  return optionName.length === 1 ? `-${optionName}` : `--${camelToKebab(optionName)}`;
 }
 
 /**
@@ -515,7 +563,7 @@ function extractDefaultValue(zodType: any): string | undefined {
  * Validates and transforms command options using Zod schema validation.
  * Processes aliases and kebab-case conversion before validation.
  * Ensures that single values for array fields are converted to arrays.
- * Throws an error if any unknown options are provided.
+ * Throws an error if any unknown options are provided, or if a `z.coerce` option is given without a value.
  *
  * @param flags - Raw parsed flags from command line
  * @param optionsDef - Optional options definition with schema and aliases
@@ -582,6 +630,7 @@ function validateOptions<T extends z.ZodObject<any> = z.ZodObject<any>>(
 
   // Normalize single values to arrays for fields that expect arrays
   const normalizedOptions = normalizeArrayFields(resolvedOptions, optionsDef.schema);
+  validateCoercedOptionValues(normalizedOptions, { schema: optionsDef.schema });
 
   return optionsDef.schema.parse(normalizedOptions);
 }
