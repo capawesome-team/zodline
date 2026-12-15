@@ -510,6 +510,46 @@ describe('index', () => {
     });
   });
 
+  describe('coerced options without a value', () => {
+    const config = defineConfig({
+      commands: {
+        test: defineCommand({
+          options: defineOptions(
+            z.object({
+              expiresInDays: z.coerce.number().optional(),
+              force: z.coerce.boolean().optional(),
+              name: z.string().optional(),
+              port: z.array(z.coerce.number()).optional(),
+              protected: z.boolean().optional(),
+            }),
+          ),
+          action: vi.fn(),
+        }),
+      },
+    });
+
+    it('should throw for a coerced option followed by another flag', () => {
+      const parse = () => processConfig(config, ['test', '--expires-in-days', '--protected']);
+      expect(parse).toThrow(ZodlineError);
+      expect(parse).toThrow('Option \x1b[36m--expires-in-days\x1b[0m needs a value.');
+    });
+
+    it('should take a coerced boolean option without a value as true', () => {
+      const result = processConfig(config, ['test', '--force']);
+      expect(result.options).toEqual({ force: true });
+    });
+
+    it('should leave a plain option without a value to the schema', () => {
+      expect(() => processConfig(config, ['test', '--name'])).toThrow(z.ZodError);
+    });
+
+    it('should throw for an array of a coerced type with one value missing', () => {
+      expect(() => processConfig(config, ['test', '--port', '80', '--port'])).toThrow(
+        'Option \x1b[36m--port\x1b[0m needs a value.',
+      );
+    });
+  });
+
   describe('lone dash', () => {
     const config = defineConfig({
       commands: {

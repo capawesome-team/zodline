@@ -170,6 +170,7 @@ await result.command.action(result.options, result.args);
 | No command and no `defaultCommand`        | `ZodlineError: No command specified.`                   |
 | Unknown command                           | `ZodlineError: Unknown command: <name>`                 |
 | Unknown option                            | `ZodlineError: Unknown option: --<name>`                |
+| Coerced option without a value            | `ZodlineError: Option --<name> needs a value.`          |
 | Positional arg without an `args` schema   | `ZodlineError: Unexpected argument: <arg>`              |
 | Options schema failure                    | `ZodError`                                              |
 | Args schema failure                       | `Error: Argument validation failed: …`                  |
@@ -186,7 +187,8 @@ class ZodlineError extends Error {
 }
 ```
 
-Thrown for parse-level problems: no command, unknown command, unknown option, unexpected argument. Schema
+Thrown for parse-level problems: no command, unknown command, unknown option, coerced option without a value,
+unexpected argument. Schema
 failures are Zod's errors, not this one.
 
 ```ts

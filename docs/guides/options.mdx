@@ -38,7 +38,14 @@ z.object({
 
 ```bash
 my-cli serve --port 8080    # options.port === 8080 (number)
+my-cli serve --port         # Error: Option --port needs a value.
 ```
+
+A coerced option without a value throws a `ZodlineError`, because coercion would turn the `true` into a wrong
+value such as `1`. `z.coerce.boolean()` is the exception: `true` is a real value for it.
+
+The check looks through `.optional()` and `.default()` wrappers only, so a coerced type behind another wrapper,
+such as `.nullable()`, `.transform()` or `.pipe()`, is not covered.
 
 :::warning
 `z.number()` without `coerce` always fails: it receives `"8080"`, not `8080`.
@@ -175,6 +182,7 @@ Understanding the pipeline explains most edge cases:
   <Step title="Alias resolution">`-v` becomes `verbose`; the alias value wins over an explicit long form.</Step>
   <Step title="kebab-case conversion">`android-max` becomes `androidMax`, unless `androidMax` is already set.</Step>
   <Step title="Array normalization">Single values for array-typed fields are wrapped in an array.</Step>
+  <Step title="Missing-value check">A coerced option given without a value throws.</Step>
   <Step title="Schema validation">`schema.parse()` applies coercion, defaults and refinements.</Step>
 </Steps>
 

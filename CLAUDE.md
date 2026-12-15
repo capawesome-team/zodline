@@ -46,22 +46,23 @@ Note that `processConfig` both throws (`ZodlineError`) **and** calls `process.ex
 - Long (`--flag`), short (`-f`), `--flag=value`, and `--flag value` forms.
 - Short-flag clustering: `-abc` → three boolean flags `a`, `b`, `c`.
 - A flag repeated multiple times collects its values into an array.
-- A flag whose next arg is another flag (or is absent) becomes boolean `true`.
+- A flag whose next arg is another flag (or is absent) becomes boolean `true`. For an option typed with `z.coerce` (not `z.coerce.boolean()`), `validateOptions` rejects that `true`, since coercion would turn it into a wrong value such as `1`.
 - A lone `-` is never a flag (`isFlag`): directly after `--flag` or `-f` it is that flag's value, anywhere else a positional arg.
 - A flag the command's schema types as `z.boolean()` takes no value (`resolveFlagValue`), and the same holds for its kebab-case form, its aliases, `--help` and `--version`. The words `true` and `false` stay its value, so `--yes false` still fails validation.
 - A boolean flag before the command name is not known yet and takes the command name as its value.
 
 ### Options resolution pipeline (`validateOptions`)
 
-Order matters: **unknown-option check → alias resolution → kebab→camel conversion → array normalization → `schema.parse`**.
+Order matters: **unknown-option check → alias resolution → kebab→camel conversion → array normalization → missing-value check → `schema.parse`**.
 
 - **Unknown options throw.** Any flag not in the schema (as camelCase or kebab-case), not an alias, and not `help`/`version` raises a `ZodlineError`. This holds even when a command has no options schema.
 - **kebab-case ↔ camelCase**: users may pass `--android-max` for a schema key `androidMax`; camelCase wins if both are present (`resolveKebabCase`).
 - **Array normalization**: a single value for an array-typed field is wrapped in an array before validation (`normalizeArrayFields`).
+- **Missing values throw.** An option typed with `z.coerce` (or an array of such a type) whose value is the bare `true` of a flag without a value raises a `ZodlineError` (`validateCoercedOptionValues`). `z.coerce.boolean()` is left out, since `true` is a real value for it.
 
 ### Zod introspection (fragile — handle with care)
 
-`isZodArrayType`, `isZodBooleanType`, `extractDefaultValue`, and default-value formatting inspect Zod internals (`_def`, `constructor.name`, `_def.typeName`) and unwrap `ZodOptional`/`ZodDefault` wrappers manually. They deliberately check `constructor.name === 'ZodArray'` etc. because `instanceof` can fail across differing Zod instances. This code is tightly coupled to Zod's internal shape and is the most likely thing to break on a Zod upgrade — verify against the installed Zod v4 when touching it.
+`isZodArrayType`, `isZodBooleanType`, `isZodCoercedType`, `extractDefaultValue`, and default-value formatting inspect Zod internals (`_def`, `constructor.name`, `_def.typeName`) and unwrap `ZodOptional`/`ZodDefault` wrappers manually. They deliberately check `constructor.name === 'ZodArray'` etc. because `instanceof` can fail across differing Zod instances. This code is tightly coupled to Zod's internal shape and is the most likely thing to break on a Zod upgrade — verify against the installed Zod v4 when touching it.
 
 ### Help output
 
