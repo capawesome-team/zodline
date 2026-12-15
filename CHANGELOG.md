@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.4.1](https://github.com/capawesome-team/zodline/compare/v0.4.0...v0.4.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* reject a coerced option without a value ([#23](https://github.com/capawesome-team/zodline/issues/23)) ([e0d2df6](https://github.com/capawesome-team/zodline/commit/e0d2df644d14064695bf2ed07c7581f16246d034))
+
 ## [0.4.0](https://github.com/capawesome-team/zodline/compare/v0.3.2...v0.4.0) (2026-11-14)
 
 
